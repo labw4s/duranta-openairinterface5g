@@ -1300,6 +1300,78 @@ static uint32_t compute_precoding_information(NR_PUSCH_Config_t *pusch_Config,
   return val;
 }
 
+/**
+ * @brief Dynamically calculates DCI antenna_ports.val based on assigned dmrs ports, type, cdm groups, front load symbols and rank.
+ */
+static int get_dci_antenna_ports_val(uint8_t rank, uint16_t dmrs_ports, uint8_t cdm, int dmrs_type, uint8_t front_load, int tp)
+{
+  if (rank < 1 || rank > 4 || cdm < 1 || cdm > 3 || front_load < 1 || front_load > 2)
+    return -1;
+
+  int f = front_load - 1, c = cdm - 1;
+  int val = 0;
+
+  if (tp == NR_PUSCH_Config__transformPrecoder_enabled) {
+    val = (dmrs_ports < MAX_TYPE1_DMRS_MASK) ? lut_tp[f][c][dmrs_ports] : 0;
+  } else if (dmrs_type == pusch_dmrs_type1) {
+    if (dmrs_ports >= MAX_TYPE1_DMRS_MASK)
+      return -1;
+    switch (rank) {
+      case 1:
+        val = lut_t1_r1[f][c][dmrs_ports];
+        break;
+      case 2:
+        val = lut_t1_r2[f][c][dmrs_ports];
+        break;
+      case 3:
+        val = lut_t1_r3[f][c][dmrs_ports];
+        break;
+      case 4:
+        val = lut_t1_r4[f][c][dmrs_ports];
+        break;
+      default:
+        return -1;
+    }
+  } else {
+    if (dmrs_ports >= MAX_TYPE2_DMRS_MASK)
+      return -1;
+    switch (rank) {
+      case 1:
+        val = lut_t2_r1[f][c][dmrs_ports];
+        break;
+      case 2:
+        val = lut_t2_r2[f][c][dmrs_ports];
+        break;
+      case 3:
+        val = lut_t2_r3[f][c][dmrs_ports];
+        break;
+      case 4:
+        val = lut_t2_r4[f][c][dmrs_ports];
+        break;
+      default:
+        return -1;
+    }
+  }
+
+  return val ? val - 1 : -1;
+}
+
+static uint8_t get_pusch_front_load_symb(const nfapi_nr_pusch_pdu_t *pusch_pdu)
+{
+  // Detect if the scheduled DMRS uses 1 or 2 front-loaded symbols
+  // Consecutive bits signify a double-symbol DMRS
+  uint8_t front_load_symb = 1;
+  for (int i = 0; i < NR_SYMBOLS_PER_SLOT - 1; i++) {
+    if ((pusch_pdu->ul_dmrs_symb_pos >> i) & 1) {
+      if ((pusch_pdu->ul_dmrs_symb_pos >> (i + 1)) & 1) {
+        front_load_symb = 2;
+      }
+      break;
+    }
+  }
+  return front_load_symb;
+}
+
 void config_uldci(const NR_UE_ServingCell_Info_t *sc_info,
                   const nfapi_nr_pusch_pdu_t *pusch_pdu,
                   dci_pdu_rel15_t *dci_pdu_rel15,
@@ -1360,9 +1432,25 @@ void config_uldci(const NR_UE_ServingCell_Info_t *sc_info,
                                                                                &pusch_pdu->nrOfLayers,
                                                                                tpmi);
 
-      // antenna_ports.val = 0 for transform precoder is disabled, dmrs-Type=1, maxLength=1, Rank=1/2/3/4
       // Antenna Ports
-      dci_pdu_rel15->antenna_ports.val = 0;
+      uint8_t front_load_symb = get_pusch_front_load_symb(pusch_pdu);
+      int antenna_ports_val = get_dci_antenna_ports_val(pusch_pdu->nrOfLayers,
+                                                        pusch_pdu->dmrs_ports,
+                                                        pusch_pdu->num_dmrs_cdm_grps_no_data,
+                                                        pusch_pdu->dmrs_config_type,
+                                                        front_load_symb,
+                                                        ul_bwp->transform_precoding);
+      if (antenna_ports_val < 0) {
+        LOG_E(NR_MAC,
+              "No DCI antenna_ports entry for rank=%d ports=0x%04x cdm=%d type=%d front load symbols %d\n",
+              pusch_pdu->nrOfLayers,
+              pusch_pdu->dmrs_ports,
+              pusch_pdu->num_dmrs_cdm_grps_no_data,
+              pusch_pdu->dmrs_config_type,
+              front_load_symb);
+        antenna_ports_val = 0;
+      }
+      dci_pdu_rel15->antenna_ports.val = (uint32_t)antenna_ports_val;
 
       // DMRS sequence initialization
       dci_pdu_rel15->dmrs_sequence_initialization.val = pusch_pdu->scid;

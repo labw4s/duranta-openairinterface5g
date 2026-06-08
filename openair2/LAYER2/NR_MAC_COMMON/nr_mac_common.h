@@ -59,6 +59,108 @@ static const uint16_t table_7_3_1_1_2_32[3][15] = {
     {0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
+#define MAX_FRONTLOAD_SYMB 2
+#define MAX_CDM_GROUPS 3
+#define MAX_TYPE1_DMRS_MASK 256
+#define MAX_TYPE2_DMRS_MASK 4096
+// Type 1 (Tables 7.3.1.1.2-8 to 7.3.1.1.2-15)
+// The array indices are in the order [Number of front-loaded symbols - 1][CDM_groups_no_data - 1][DMRS_Port_Bitmask]
+// The LUTs are initialized with 0's
+// The +1 while storing the DCI antenna port value indicate a valid dci array index (The value at the other indices are 0 and is a
+// valid dci antenna port)
+static const int8_t lut_t1_r1[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE1_DMRS_MASK] = {
+    [0][0][1] = 0 + 1,
+    [0][0][2] = 1 + 1,
+    [0][1][1] = 2 + 1,
+    [0][1][2] = 3 + 1,
+    [0][1][4] = 4 + 1,
+    [0][1][8] = 5 + 1,
+    [1][1][1] = 6 + 1,
+    [1][1][2] = 7 + 1,
+    [1][1][4] = 8 + 1,
+    [1][1][8] = 9 + 1,
+    [1][1][16] = 10 + 1,
+    [1][1][32] = 11 + 1,
+    [1][1][64] = 12 + 1,
+    [1][1][128] = 13 + 1,
+};
+
+static const int8_t lut_t1_r2[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE1_DMRS_MASK] = {
+    [0][0][3] = 0 + 1,
+    [0][1][3] = 1 + 1,
+    [0][1][12] = 2 + 1,
+    [0][1][5] = 3 + 1,
+    [1][1][3] = 4 + 1,
+    [1][1][12] = 5 + 1,
+    [1][1][48] = 6 + 1,
+    [1][1][192] = 7 + 1,
+    [1][1][17] = 8 + 1,
+    [1][1][68] = 9 + 1,
+};
+
+static const int8_t lut_t1_r3[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE1_DMRS_MASK] = {
+    [0][1][7] = 0 + 1,
+    [1][1][19] = 1 + 1,
+    [1][1][76] = 2 + 1,
+};
+
+static const int8_t lut_t1_r4[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE1_DMRS_MASK] = {
+    [0][1][15] = 0 + 1,
+    [1][1][51] = 1 + 1,
+    [1][1][204] = 2 + 1,
+    [1][1][85] = 3 + 1,
+};
+
+// Type 2 (Tables 7.3.1.1.2-16 to 7.3.1.1.2-23)
+static const int8_t lut_t2_r1[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE2_DMRS_MASK] = {
+    [0][0][1] = 0 + 1,    [0][0][2] = 1 + 1,    [0][1][1] = 2 + 1,     [0][1][2] = 3 + 1,     [0][1][4] = 4 + 1,
+    [0][1][8] = 5 + 1,    [0][2][1] = 6 + 1,    [0][2][2] = 7 + 1,     [0][2][4] = 8 + 1,     [0][2][8] = 9 + 1,
+    [0][2][16] = 10 + 1,  [0][2][32] = 11 + 1,  [1][2][1] = 12 + 1,    [1][2][2] = 13 + 1,    [1][2][4] = 14 + 1,
+    [1][2][8] = 15 + 1,   [1][2][16] = 16 + 1,  [1][2][32] = 17 + 1,   [1][2][64] = 18 + 1,   [1][2][128] = 19 + 1,
+    [1][2][256] = 20 + 1, [1][2][512] = 21 + 1, [1][2][1024] = 22 + 1, [1][2][2048] = 23 + 1, [1][0][1] = 24 + 1,
+    [1][0][2] = 25 + 1,   [1][0][64] = 26 + 1,  [1][0][128] = 27 + 1,
+};
+
+static const int8_t lut_t2_r2[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE2_DMRS_MASK] = {
+    [0][0][3] = 0 + 1,    [0][1][3] = 1 + 1,    [0][1][12] = 2 + 1,    [0][2][3] = 3 + 1,    [0][2][12] = 4 + 1,
+    [0][2][48] = 5 + 1,   [0][1][5] = 6 + 1,    [1][2][3] = 7 + 1,     [1][2][12] = 8 + 1,   [1][2][48] = 9 + 1,
+    [1][2][192] = 10 + 1, [1][2][768] = 11 + 1, [1][2][3072] = 12 + 1, [1][0][3] = 13 + 1,   [1][0][192] = 14 + 1,
+    [1][1][3] = 15 + 1,   [1][1][12] = 16 + 1,  [1][1][192] = 17 + 1,  [1][1][768] = 18 + 1,
+};
+
+static const int8_t lut_t2_r3[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE2_DMRS_MASK] = {
+    [0][1][7] = 0 + 1,
+    [0][2][7] = 1 + 1,
+    [0][2][56] = 2 + 1,
+    [1][2][67] = 3 + 1,
+    [1][2][268] = 4 + 1,
+    [1][2][1072] = 5 + 1,
+};
+
+static const int8_t lut_t2_r4[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE2_DMRS_MASK] = {
+    [0][1][15] = 0 + 1,
+    [0][2][15] = 1 + 1,
+    [1][2][195] = 2 + 1,
+    [1][2][780] = 3 + 1,
+    [1][2][3120] = 4 + 1,
+};
+
+// Transform Precoding Enabled (Tables 7.3.1.1.2-6/7)
+static const int8_t lut_tp[MAX_FRONTLOAD_SYMB][MAX_CDM_GROUPS][MAX_TYPE1_DMRS_MASK] = {
+    [0][1][1] = 0 + 1,
+    [0][1][2] = 1 + 1,
+    [0][1][4] = 2 + 1,
+    [0][1][8] = 3 + 1,
+    [1][1][1] = 4 + 1,
+    [1][1][2] = 5 + 1,
+    [1][1][4] = 6 + 1,
+    [1][1][8] = 7 + 1,
+    [1][1][16] = 8 + 1,
+    [1][1][32] = 9 + 1,
+    [1][1][64] = 10 + 1,
+    [1][1][128] = 11 + 1,
+};
+
 typedef enum {
   pusch_dmrs_pos0 = 0,
   pusch_dmrs_pos1 = 1,
