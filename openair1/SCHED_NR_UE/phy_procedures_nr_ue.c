@@ -568,7 +568,12 @@ static int nr_ue_pdsch_procedures(PHY_VARS_NR_UE *ue,
   fourDimArray_t *toFree5 = NULL;
   allocCast3D(dl_ch_magr, c16_t, toFree5, NR_SYMBOLS_PER_SLOT, dlsch->cw_info.Nl, rx_size_symbol, false);
   fourDimArray_t *toFreeRho = NULL;
-  const bool need_rho = ue->do_ml && dlsch->cw_info.Nl == 2 && dlsch->cw_info.qamModOrder <= 6;
+  // OAI_LBEST analysis gate: also allocate rho for 2-layer 256QAM (Qm=8) so the float
+  // L-best ML path in the demod can use it (off by default).
+  static int lbest256 = -1;
+  if (lbest256 < 0) { const char *e = getenv("OAI_LBEST"); lbest256 = e ? atoi(e) : 0; }
+  const bool need_rho = ue->do_ml && dlsch->cw_info.Nl == 2
+                        && (dlsch->cw_info.qamModOrder <= 6 || (dlsch->cw_info.qamModOrder == 8 && lbest256));
   c16_t(*rho_dl)[dlsch->cw_info.Nl * dlsch->cw_info.Nl][rx_size_symbol] = NULL;
   if (need_rho) {
     allocCast3D(rho_dl_buf, c16_t, toFreeRho, NR_SYMBOLS_PER_SLOT, dlsch->cw_info.Nl * dlsch->cw_info.Nl, rx_size_symbol, false);
