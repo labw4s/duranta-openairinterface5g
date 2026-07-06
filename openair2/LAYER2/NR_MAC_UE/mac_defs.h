@@ -341,7 +341,7 @@ typedef struct {
   /// Random-access backoff timer
   NR_timer_t RA_backoff_timer;
   int RA_backoff_limit;
-  uint8_t scaling_factor_bi;
+  uint scaling_factor_bi;
   /// Flag to indicate whether preambles Group A is selected
   bool RA_GroupA;
   /// RA max number of preamble transmissions

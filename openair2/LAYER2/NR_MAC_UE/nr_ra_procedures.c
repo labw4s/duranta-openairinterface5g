@@ -948,7 +948,7 @@ bool init_RA(NR_UE_MAC_INST_t *mac)
   else
     prach_resources->preamble_power_ramping_step = rach_ConfigGeneric->powerRampingStep << 1;
 
-  ra->scaling_factor_bi = 1;
+  ra->scaling_factor_bi = 500;
 
   if (ra->ra_type == RA_2_STEP && twostep_generic && twostep_generic->msgA_PreambleReceivedTargetPower_r16)
     ra->preambleReceivedTargetPower_config = *twostep_generic->msgA_PreambleReceivedTargetPower_r16;
@@ -1126,8 +1126,8 @@ void nr_ra_backoff_setting(RA_config_t *ra)
 {
   // select a random backoff time according to a uniform distribution
   // between 0 and the PREAMBLE_BACKOFF
-  uint32_t seed = (unsigned int)(rdtsc_oai() & ~0);
-  uint32_t random_backoff = ra->RA_backoff_limit ? rand_r(&seed) % ra->RA_backoff_limit : 0; // in slots
+  uint32_t random_backoff = ra->RA_backoff_limit ? rdtsc_oai() % ra->RA_backoff_limit : 0; // in slots
+  LOG_E(PHY,"bacoff: %d\n", random_backoff); 
   nr_timer_setup(&ra->RA_backoff_timer, random_backoff, 1);
   nr_timer_start(&ra->RA_backoff_timer);
 }

@@ -113,7 +113,7 @@ void process_msg_rcc_to_mac(nr_mac_rrc_message_t *msg, int instance_id)
 {
   switch (msg->payload_type) {
     case NR_MAC_RRC_CONFIG_RESET:
-      nr_rrc_mac_config_req_reset(instance_id, msg->payload.config_reset.cause);
+      //nr_rrc_mac_config_req_reset(instance_id, msg->payload.config_reset.cause);
       break;
     case NR_MAC_RRC_CONFIG_CG:
       nr_rrc_mac_config_req_cg(instance_id,
